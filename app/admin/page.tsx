@@ -28,7 +28,8 @@ export default function AdminDashboard() {
     const [editingCategory, setEditingCategory] = useState<Category | null>(null)
     const [newEventDate, setNewEventDate] = useState<string | undefined>(undefined)
     const [selectedEventModal, setSelectedEventModal] = useState<Event | null>(null)
-    const [activeTab, setActiveTab] = useState<'categories' | 'events' | 'calendar' | 'outstanding' | 'sales'>('categories')
+    type Tab = 'categories' | 'events' | 'calendar' | 'outstanding' | 'sales'
+    const [activeTab, setActiveTab] = useState<Tab>('categories')
     const [delinquencyFilter, setDelinquencyFilter] = useState<'1' | '2' | '3plus'>('1')
     const [accessCode, setAccessCode] = useState('')
     const [categoryPreview, setCategoryPreview] = useState<{ name: string; events: { summary: string; total: number; deposits: number; balance: number }[] } | null>(null)
@@ -214,11 +215,11 @@ export default function AdminDashboard() {
         }
     }
 
-    const getAllowedTabs = (r: typeof role) => {
-        if (r === 'admin') return ['categories', 'events', 'calendar', 'outstanding', 'sales'] as const
-        if (r === 'supervisor') return ['categories', 'events', 'calendar', 'outstanding'] as const
-        if (r === 'viewer') return ['calendar'] as const
-        return ['categories'] as const
+    const getAllowedTabs = (r: typeof role): Tab[] => {
+        if (r === 'admin') return ['categories', 'events', 'calendar', 'outstanding', 'sales']
+        if (r === 'supervisor') return ['categories', 'events', 'calendar', 'outstanding']
+        if (r === 'viewer') return ['calendar']
+        return ['categories']
     }
 
     useEffect(() => {
