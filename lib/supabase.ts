@@ -24,6 +24,11 @@ export interface Event {
   downpayment_date?: string | null
   total_amount?: number | null
   deposit_entries?: { amount: number; date: string }[] | null
+  category?: {
+    id: string
+    name: string
+    color: string
+  }
   created_at: string
   updated_at: string
 }

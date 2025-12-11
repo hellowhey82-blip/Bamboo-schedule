@@ -86,9 +86,13 @@ export default function EventForm({ event, categories, onClose, initialStartDate
                 category_id: event.category_id || '',
                 priority: event.priority,
                 payment_status: event.payment_status || 'unpaid',
-                downpayment_amount: event.downpayment_amount ?? '',
+                downpayment_amount: event.downpayment_amount !== null && event.downpayment_amount !== undefined
+                    ? String(event.downpayment_amount)
+                    : '',
                 downpayment_date: event.downpayment_date || '',
-                total_amount: event.total_amount ?? '',
+                total_amount: event.total_amount !== null && event.total_amount !== undefined
+                    ? String(event.total_amount)
+                    : '',
                 deposit_entries: fallbackDeposits,
             })
         } else if (initialStartDate) {
