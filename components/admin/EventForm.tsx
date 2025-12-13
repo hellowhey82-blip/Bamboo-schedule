@@ -331,7 +331,27 @@ export default function EventForm({ event, categories, onClose, initialStartDate
                                                 name="payment_status"
                                                 value={value}
                                                 checked={formData.payment_status === value}
-                                                onChange={(e) => setFormData({ ...formData, payment_status: e.target.value as 'unpaid' | 'deposit' | 'paid' })}
+                                                onChange={(e) => {
+                                                    const nextStatus = e.target.value as 'unpaid' | 'deposit' | 'paid'
+                                                    // If paid in full, zero out balance by aligning deposits to total
+                                                    if (nextStatus === 'paid') {
+                                                        const total = formData.total_amount === '' ? null : Number(formData.total_amount)
+                                                        const safeTotal = !Number.isNaN(total as number) && total !== null ? total : 0
+                                                        const depositsSum = (formData.deposit_entries || []).reduce((s, d) => s + (d.amount || 0), 0)
+                                                        const diff = Math.max(safeTotal - depositsSum, 0)
+                                                        let newDeposits = [...formData.deposit_entries]
+                                                        if (diff > 0) {
+                                                            newDeposits = [...newDeposits, { amount: diff, date: today }]
+                                                        }
+                                                        setFormData({
+                                                            ...formData,
+                                                            payment_status: nextStatus,
+                                                            deposit_entries: newDeposits,
+                                                        })
+                                                    } else {
+                                                        setFormData({ ...formData, payment_status: nextStatus })
+                                                    }
+                                                }}
                                                 className="text-resort-blue focus:ring-resort-blue w-4 h-4"
                                             />
                                             <span className="text-sm text-gray-700 dark:text-gray-300">{label}</span>
