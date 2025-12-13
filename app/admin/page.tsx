@@ -795,6 +795,13 @@ export default function AdminDashboard() {
                         <div id="events-print-area">
                             <div className="flex items-center justify-between mb-4">
                                 <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Events</h2>
+                            </div>
+
+                            <div className="print-range text-sm text-gray-700 dark:text-gray-300 mb-3">
+                                Date range: {filterStart || 'mm/dd/yyyy'} ~ {filterEnd || 'mm/dd/yyyy'}
+                            </div>
+
+                            <div className="flex items-center justify-between mb-4 hide-when-print">
                                 <div className="flex items-center gap-3">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <input
@@ -819,6 +826,16 @@ export default function AdminDashboard() {
                                             className="px-3 py-2 text-sm text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
                                         >
                                             Clear dates
+                                        </button>
+                                        <button
+                                            onClick={() => {
+                                                const today = format(new Date(), 'yyyy-MM-dd')
+                                                setFilterStart(today)
+                                                setFilterEnd(today)
+                                            }}
+                                            className="px-3 py-2 text-sm text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
+                                        >
+                                            Today
                                         </button>
                                     </div>
                                     <button
@@ -845,6 +862,7 @@ export default function AdminDashboard() {
   body * { visibility: hidden; }
   #events-print-area, #events-print-area * { visibility: visible; }
   #events-print-area { position: absolute; left: 0; top: 0; width: 100%; }
+  .hide-when-print { display: none !important; }
 }
 `
                                                 let el = document.getElementById(styleId)
