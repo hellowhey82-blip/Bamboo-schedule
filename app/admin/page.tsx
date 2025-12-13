@@ -301,6 +301,37 @@ export default function AdminDashboard() {
         )
     })
 
+    const getEventDateTime = (event: Event) => {
+        const dateStr = event.start_date || event.date
+        const base = parseDateSafe(dateStr)
+        if (!base) return null
+        const timeStr = (event.start_time || '').trim()
+        if (!timeStr) return base
+        const match = timeStr.match(/(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i)
+        if (!match) return base
+        let [, hh, mm, meridiem] = match
+        let hours = Number(hh)
+        const minutes = Number(mm)
+        if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return base
+        if (meridiem) {
+            const upper = meridiem.toUpperCase()
+            if (upper === 'PM' && hours < 12) hours += 12
+            if (upper === 'AM' && hours === 12) hours = 0
+        }
+        const dt = new Date(base)
+        dt.setHours(hours, minutes, 0, 0)
+        return dt
+    }
+
+    const sortedEvents = [...filteredEvents].sort((a, b) => {
+        const da = getEventDateTime(a)
+        const db = getEventDateTime(b)
+        if (da && db) return da.getTime() - db.getTime()
+        if (da) return -1
+        if (db) return 1
+        return 0
+    })
+
     const getBalance = (event: Event) => {
         const total = event.total_amount ?? 0
         const deposits = (event.deposit_entries || []).reduce((sum: number, d: any) => sum + (d.amount || 0), 0)
@@ -328,7 +359,7 @@ export default function AdminDashboard() {
         setSelectedIds(next)
     }
 
-    const visibleIds = filteredEvents.map(ev => ev.id)
+    const visibleIds = sortedEvents.map(ev => ev.id)
     const allVisibleSelected = visibleIds.length > 0 && visibleIds.every(id => selectedIds.has(id))
 
     const toggleSelectAll = () => {
@@ -938,7 +969,7 @@ export default function AdminDashboard() {
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                                                {filteredEvents.map(event => {
+                                                {sortedEvents.map(event => {
                                                     const checked = selectedIds.has(event.id)
                                                     return (
                                                         <tr
