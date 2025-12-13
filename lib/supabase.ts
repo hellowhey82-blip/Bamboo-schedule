@@ -1,10 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
 import { format } from 'date-fns'
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
-
-export const supabase = createClient(supabaseUrl, supabaseAnonKey)
 
 // Database Types
 export interface Event {
@@ -23,7 +17,7 @@ export interface Event {
   downpayment_amount?: number | null
   downpayment_date?: string | null
   total_amount?: number | null
-  deposit_entries?: { amount: number; date: string }[] | null
+  deposit_entries?: { amount: number; date: string; remark?: string }[] | null
   category?: {
     id: string
     name: string
@@ -48,11 +42,32 @@ async function adminFetch<T>(path: string, options: RequestInit): Promise<T> {
 
   const target = `${baseUrl}${path}`
 
+  // Pass role from localStorage so API can authorize admin/supervisor without relying solely on cookie (mobile-friendly)
+  const roleHeader =
+    typeof window !== 'undefined'
+      ? (() => {
+        const r = localStorage.getItem('admin-role')
+        const code = localStorage.getItem('admin-code')
+        const headers: Record<string, string> = {}
+        if (code) headers['x-admin-code'] = code
+        if (r === 'admin' || r === 'supervisor') {
+          headers['x-admin-role'] = r
+          return headers
+        }
+        // Fallback: if auth cookie exists, assume admin for write ops
+        const hasCookie = document.cookie.split(';').some(c => c.trim().startsWith('admin-auth=authenticated'))
+        if (hasCookie) headers['x-admin-role'] = 'admin'
+        return headers
+      })()
+      : {}
+
   const response = await fetch(target, {
     ...options,
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
       ...(options.headers || {}),
+      ...roleHeader,
     },
   })
 
@@ -68,57 +83,18 @@ async function adminFetch<T>(path: string, options: RequestInit): Promise<T> {
 
 // Event CRUD Operations
 export async function getEvents(month?: string) {
-  let query = supabase
-    .from('events')
-    .select(`
-      *,
-      category:categories(id, name, color)
-    `)
-    .order('start_date', { ascending: true })
-
-  if (month) {
-    const startDate = `${month}-01`
-    const endDate = new Date(month + '-01')
-    endDate.setMonth(endDate.getMonth() + 1)
-    const endDateStr = format(endDate, 'yyyy-MM-dd')
-
-    // Fetch events that overlap the month window
-    query = query
-      .lte('start_date', endDateStr)
-      .or(
-        [
-          `end_date.gte.${startDate}`,
-          `and(end_date.is.null,start_date.gte.${startDate})`,
-        ].join(',')
-      )
-  }
-
-  const { data, error } = await query
-
-  if (error) {
-    console.error('Error fetching events:', error)
+  try {
+    const search = month ? `?month=${encodeURIComponent(month)}` : ''
+    return await adminFetch<Event[]>(`/api/admin/events${search}`, { method: 'GET' })
+  } catch (err) {
+    console.error('getEvents failed', err)
     return []
   }
-
-  return data || []
 }
 
 export async function getEventById(id: string) {
-  const { data, error } = await supabase
-    .from('events')
-    .select(`
-      *,
-      category:categories(id, name, color)
-    `)
-    .eq('id', id)
-    .single()
-
-  if (error) {
-    console.error('Error fetching event:', error)
-    return null
-  }
-
-  return data
+  const all = await getEvents()
+  return all.find(e => e.id === id) || null
 }
 
 export async function createEvent(event: Omit<Event, 'id' | 'created_at' | 'updated_at'>) {
@@ -144,17 +120,12 @@ export async function deleteEvent(id: string) {
 
 // Category CRUD Operations
 export async function getCategories() {
-  const { data, error } = await supabase
-    .from('categories')
-    .select('*')
-    .order('name', { ascending: true })
-
-  if (error) {
-    console.error('Error fetching categories:', error)
+  try {
+    return await adminFetch<Category[]>('/api/admin/categories', { method: 'GET' })
+  } catch (err) {
+    console.error('getCategories failed', err)
     return []
   }
-
-  return data || []
 }
 
 export async function createCategory(category: Omit<Category, 'id' | 'created_at'>) {

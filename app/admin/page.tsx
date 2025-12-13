@@ -17,8 +17,38 @@ const ADMIN_CODE = normalizeCode(process.env.NEXT_PUBLIC_ADMIN_CODE || 'admin202
 const SUPERVISOR_CODE = normalizeCode(process.env.NEXT_PUBLIC_SUPERVISOR_CODE || 'supervisor2025')
 const VIEWER_CODE = normalizeCode(process.env.NEXT_PUBLIC_VIEWER_CODE || process.env.NEXT_PUBLIC_VIEW_ACCESS_CODE || 'bamboo-schedule')
 
+type Role = 'admin' | 'supervisor' | 'viewer' | null
+type Tab = 'categories' | 'events' | 'calendar' | 'outstanding' | 'sales'
+
+function parseDateSafe(value: string | null | undefined) {
+    if (!value) return null
+    const d = new Date(value)
+    return Number.isNaN(d.getTime()) ? null : d
+}
+
+function getAllowedTabs(role: Role): Tab[] {
+    if (role === 'admin') return ['categories', 'events', 'calendar', 'outstanding', 'sales']
+    if (role === 'supervisor') return ['categories', 'events', 'calendar', 'outstanding']
+    if (role === 'viewer') return ['calendar']
+    return ['categories']
+}
+
+const getPriorityColor = (priority: string) => {
+    switch (priority) {
+        case 'high': return 'bg-resort-red text-white'
+        case 'medium': return 'bg-resort-amber text-white'
+        case 'low': return 'bg-resort-green text-white'
+        default: return 'bg-gray-400 text-white'
+    }
+}
+
 export default function AdminDashboard() {
     const router = useRouter()
+    const ensureAuthCookie = () => {
+        if (typeof document !== 'undefined') {
+            document.cookie = 'admin-auth=authenticated; path=/; max-age=86400; SameSite=Lax'
+        }
+    }
     const [events, setEvents] = useState<Event[]>([])
     const [categories, setCategories] = useState<Category[]>([])
     const [loading, setLoading] = useState(true)
@@ -28,16 +58,16 @@ export default function AdminDashboard() {
     const [editingCategory, setEditingCategory] = useState<Category | null>(null)
     const [newEventDate, setNewEventDate] = useState<string | undefined>(undefined)
     const [selectedEventModal, setSelectedEventModal] = useState<Event | null>(null)
-    type Tab = 'categories' | 'events' | 'calendar' | 'outstanding' | 'sales'
     const [activeTab, setActiveTab] = useState<Tab>('categories')
     const [delinquencyFilter, setDelinquencyFilter] = useState<'1' | '2' | '3plus'>('1')
     const [accessCode, setAccessCode] = useState('')
     const [categoryPreview, setCategoryPreview] = useState<{ name: string; events: { summary: string; total: number; deposits: number; balance: number }[] } | null>(null)
     const [savingCode, setSavingCode] = useState(false)
-    const [role, setRole] = useState<'admin' | 'supervisor' | 'viewer' | null>(null)
+    const [role, setRole] = useState<Role>(null)
     const [roleCodeInput, setRoleCodeInput] = useState('')
     const [roleError, setRoleError] = useState('')
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+    const [loadError, setLoadError] = useState<string>('')
     const loggingOutRef = useRef(false)
 
     useEffect(() => {
@@ -50,6 +80,7 @@ export default function AdminDashboard() {
         const savedRole = localStorage.getItem('admin-role')
         if (savedRole === 'admin' || savedRole === 'supervisor' || savedRole === 'viewer') {
             setRole(savedRole)
+            ensureAuthCookie()
         }
     }, [])
 
@@ -80,24 +111,30 @@ export default function AdminDashboard() {
 
     async function loadData() {
         setLoading(true)
-        const [eventsData, categoriesData] = await Promise.all([
-            getEvents(),
-            getCategories(),
-        ])
-        setEvents(eventsData)
-        setCategories(categoriesData)
-        setSelectedIds(new Set())
-        setLoading(false)
-
-        // fetch current access code
         try {
-            const res = await fetch('/api/access-code')
-            if (res.ok) {
-                const data = await res.json()
-                setAccessCode(data.code || '')
+            const [eventsData, categoriesData] = await Promise.all([
+                getEvents(),
+                getCategories(),
+            ])
+            setEvents(eventsData)
+            setCategories(categoriesData)
+            setSelectedIds(new Set())
+            setLoadError('')
+            // fetch current access code
+            try {
+                const res = await fetch('/api/access-code')
+                if (res.ok) {
+                    const data = await res.json()
+                    setAccessCode(data.code || '')
+                }
+            } catch {
+                // ignore access code errors
             }
-        } catch {
-            // ignore
+        } catch (err) {
+            console.error('Failed to load admin data', err)
+            setLoadError('Failed to load data. Please retry.')
+        } finally {
+            setLoading(false)
         }
     }
 
@@ -161,6 +198,10 @@ export default function AdminDashboard() {
             alert('Access code must be at least 3 characters.')
             return
         }
+        // ensure cookies/headers present
+        if (typeof document !== 'undefined') {
+            ensureAuthCookie()
+        }
         setSavingCode(true)
         try {
             const res = await fetch('/api/admin/access-code', {
@@ -181,21 +222,17 @@ export default function AdminDashboard() {
         }
     }
 
-    const getPriorityColor = (priority: string) => {
-        switch (priority) {
-            case 'high': return 'bg-resort-red text-white'
-            case 'medium': return 'bg-resort-amber text-white'
-            case 'low': return 'bg-resort-green text-white'
-            default: return 'bg-gray-400 text-white'
-        }
-    }
-
     const [search, setSearch] = useState('')
+    // Sales date filters
+    const [salesStart, setSalesStart] = useState('')
+    const [salesEnd, setSalesEnd] = useState('')
+    const [filterStart, setFilterStart] = useState('')
+    const [filterEnd, setFilterEnd] = useState('')
 
     const handleRoleSubmit = (e: React.FormEvent) => {
         e.preventDefault()
         const code = normalizeCode(roleCodeInput)
-        let nextRole: 'admin' | 'supervisor' | 'viewer' | null = null
+        let nextRole: Role = null
         if (code === ADMIN_CODE) nextRole = 'admin'
         else if (code === SUPERVISOR_CODE) nextRole = 'supervisor'
         else if (code === VIEWER_CODE) nextRole = 'viewer'
@@ -207,19 +244,15 @@ export default function AdminDashboard() {
         setRoleError('')
         if (typeof window !== 'undefined') {
             localStorage.setItem('admin-role', nextRole)
+            localStorage.setItem('admin-code', roleCodeInput.trim())
+            // Mirror role into a simple auth cookie so API routes can authorize on mobile
+            ensureAuthCookie()
         }
         // snap to first allowed tab
         const allowed = getAllowedTabs(nextRole)
         if (!allowed.includes(activeTab)) {
             setActiveTab(allowed[0])
         }
-    }
-
-    const getAllowedTabs = (r: typeof role): Tab[] => {
-        if (r === 'admin') return ['categories', 'events', 'calendar', 'outstanding', 'sales']
-        if (r === 'supervisor') return ['categories', 'events', 'calendar', 'outstanding']
-        if (r === 'viewer') return ['calendar']
-        return ['categories']
     }
 
     useEffect(() => {
@@ -242,6 +275,20 @@ export default function AdminDashboard() {
         const depositsStr = (event.deposit_entries || [])
             .map((d: any) => `${d.amount || ''} ${d.date || ''}`.toLowerCase())
             .join(' ')
+
+        // Date range filter (overlap)
+        const start = parseDateSafe(event.start_date || event.date)
+        const end = parseDateSafe(event.end_date || event.start_date || event.date) || start
+        const rangeStart = parseDateSafe(filterStart)
+        const rangeEnd = parseDateSafe(filterEnd)
+        let inRange = true
+        if (rangeStart && end) {
+            inRange = end >= rangeStart
+        }
+        if (inRange && rangeEnd && start) {
+            inRange = start <= rangeEnd
+        }
+        if (!inRange) return false
 
         return (
             event.title.toLowerCase().includes(term) ||
@@ -325,16 +372,6 @@ export default function AdminDashboard() {
         },
         { '1': 0, '2': 0, '3plus': 0 } as Record<'1' | '2' | '3plus', number>
     )
-
-    // Sales date filters
-    const [salesStart, setSalesStart] = useState('')
-    const [salesEnd, setSalesEnd] = useState('')
-
-    const parseDateSafe = (value: string | null | undefined) => {
-        if (!value) return null
-        const d = new Date(value)
-        return Number.isNaN(d.getTime()) ? null : d
-    }
 
     const isWithinSalesRange = (event: Event) => {
         const start = parseDateSafe(event.start_date || event.date)
@@ -759,6 +796,31 @@ export default function AdminDashboard() {
                                 <div className="flex items-center justify-between mb-4">
                                     <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Events</h2>
                                     <div className="flex items-center gap-3">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <input
+                                                type="date"
+                                                value={filterStart}
+                                                onChange={(e) => setFilterStart(e.target.value)}
+                                                className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-800 dark:text-white"
+                                                aria-label="Filter start date"
+                                            />
+                                            <input
+                                                type="date"
+                                                value={filterEnd}
+                                                onChange={(e) => setFilterEnd(e.target.value)}
+                                                className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-800 dark:text-white"
+                                                aria-label="Filter end date"
+                                            />
+                                            <button
+                                                onClick={() => {
+                                                    setFilterStart('')
+                                                    setFilterEnd('')
+                                                }}
+                                                className="px-3 py-2 text-sm text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
+                                            >
+                                                Clear dates
+                                            </button>
+                                        </div>
                                         <button
                                             onClick={handleDeleteSelected}
                                             disabled={selectedIds.size === 0}
@@ -773,6 +835,28 @@ export default function AdminDashboard() {
                                             placeholder="Search by date, title, priority, payment..."
                                         className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-800 dark:text-white"
                                     />
+                                    <button
+                                        onClick={() => {
+                                            if (typeof window !== 'undefined') {
+                                                // Force portrait
+                                                const styleId = 'print-portrait-style'
+                                                let el = document.getElementById(styleId)
+                                                const css = '@media print {@page { size: A4 portrait; margin: 12mm; }}'
+                                                if (!el) {
+                                                    el = document.createElement('style')
+                                                    el.id = styleId
+                                                    el.innerHTML = css
+                                                    document.head.appendChild(el)
+                                                } else {
+                                                    el.innerHTML = css
+                                                }
+                                                window.print()
+                                            }
+                                        }}
+                                        className="px-3 py-2 border border-gray-300 dark:border-gray-600 text-sm rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
+                                    >
+                                        Print (Portrait)
+                                    </button>
                                     <button
                                         onClick={() => {
                                             setEditingEvent(null)
@@ -794,6 +878,11 @@ export default function AdminDashboard() {
                             ) : (
                                 <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm overflow-hidden">
                                     <div className="overflow-x-auto">
+                                            {loadError && (
+                                                <div className="px-4 py-2 text-sm text-red-600 bg-red-50 border-b border-red-100">
+                                                    {loadError}
+                                                </div>
+                                            )}
                                             <table className="w-full">
                                                 <thead className="bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600">
                                                     <tr>

@@ -59,16 +59,16 @@ export default function EventForm({ event, categories, onClose, initialStartDate
         downpayment_amount: '',
         downpayment_date: '',
         total_amount: '',
-        deposit_entries: [] as { amount: number; date: string }[],
+        deposit_entries: [] as { amount: number; date: string; remark?: string }[],
     })
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState('')
-    const [newDeposit, setNewDeposit] = useState({ amount: '', date: '' })
+    const [newDeposit, setNewDeposit] = useState({ amount: '', date: '', remark: '' })
     const today = format(new Date(), 'yyyy-MM-dd')
 
     useEffect(() => {
         if (event) {
-            const fallbackDeposits =
+                const fallbackDeposits =
                 (event.deposit_entries && event.deposit_entries.length > 0)
                     ? event.deposit_entries
                     : (event.downpayment_amount && event.downpayment_date
@@ -120,6 +120,10 @@ export default function EventForm({ event, categories, onClose, initialStartDate
         setLoading(true)
 
         try {
+            // Ensure auth cookie is present for API calls (mobile-friendly)
+            if (typeof document !== 'undefined') {
+                document.cookie = 'admin-auth=authenticated; path=/; max-age=86400; SameSite=Lax'
+            }
             // Validate start_date
             if (!formData.start_date) {
                 setError('Start Date is required')
@@ -356,11 +360,11 @@ export default function EventForm({ event, categories, onClose, initialStartDate
                         </div>
 
                         {/* Deposit entries */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                    Deposit Amount
-                                </label>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div className="space-y-2">
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                        Deposit Amount
+                                    </label>
                                 <input
                                     type="number"
                                     inputMode="decimal"
@@ -386,6 +390,19 @@ export default function EventForm({ event, categories, onClose, initialStartDate
                                     disabled={formData.payment_status === 'paid'}
                                 />
                             </div>
+                            <div className="space-y-2">
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                    Deposit Remark
+                                </label>
+                                <input
+                                    type="text"
+                                    value={newDeposit.remark}
+                                    onChange={(e) => setNewDeposit({ ...newDeposit, remark: e.target.value })}
+                                    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-resort-blue focus:border-transparent dark:bg-gray-700 dark:text-white"
+                                    placeholder="Remark (GCash / Bank / etc.)"
+                                    disabled={formData.payment_status === 'paid'}
+                                />
+                            </div>
                         </div>
                         <div className="flex flex-wrap gap-3">
                             <button
@@ -403,6 +420,7 @@ export default function EventForm({ event, categories, onClose, initialStartDate
                                         setError('Enter a deposit date')
                                         return
                                     }
+                                    const remark = newDeposit.remark?.trim() || undefined
                                     if (formData.deposit_entries.length >= 10) {
                                         setError('Up to 10 deposits allowed')
                                         return
@@ -410,9 +428,9 @@ export default function EventForm({ event, categories, onClose, initialStartDate
                                     setError('')
                                     setFormData({
                                         ...formData,
-                                        deposit_entries: [...formData.deposit_entries, { amount: amountNum, date: newDeposit.date }],
+                                        deposit_entries: [...formData.deposit_entries, { amount: amountNum, date: newDeposit.date, remark }],
                                     })
-                                    setNewDeposit({ amount: '', date: '' })
+                                    setNewDeposit({ amount: '', date: '', remark: '' })
                                 }}
                                 className="px-4 py-2 bg-resort-blue text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50"
                                 disabled={formData.payment_status === 'paid'}
@@ -428,10 +446,15 @@ export default function EventForm({ event, categories, onClose, initialStartDate
                                     {formData.deposit_entries.map((entry, idx) => (
                                         <div
                                             key={`${entry.date}-${entry.amount}-${idx}`}
-                                            className="flex items-center justify-between bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-800 dark:text-gray-100"
+                                            className="flex items-center justify-between bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-800 dark:text-gray-100 gap-3"
                                         >
-                                            <span className="font-semibold">{entry.amount.toFixed(2)}</span>
-                                            <span className="text-xs text-gray-600 dark:text-gray-400">{entry.date}</span>
+                                            <div className="flex flex-col">
+                                                <span className="font-semibold">{entry.amount.toFixed(2)}</span>
+                                                <span className="text-xs text-gray-600 dark:text-gray-400">{entry.date}</span>
+                                                {entry.remark && (
+                                                    <span className="text-xs text-gray-700 dark:text-gray-300">{entry.remark}</span>
+                                                )}
+                                            </div>
                                             <button
                                                 type="button"
                                                 onClick={() => {

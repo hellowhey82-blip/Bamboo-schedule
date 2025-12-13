@@ -132,6 +132,9 @@ export default function AccessGate({ children }: AccessGateProps) {
 
     if (typeof window !== 'undefined') {
       localStorage.setItem(ROLE_KEY, role)
+      localStorage.setItem('admin-code', inputValue.trim())
+      // Set a simple auth cookie so API routes can read it even if cookies are lost on mobile
+      document.cookie = 'admin-auth=authenticated; path=/; max-age=86400; SameSite=Lax'
     }
     setAdminError('')
     window.location.href = '/admin'

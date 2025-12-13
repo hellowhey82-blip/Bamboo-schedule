@@ -231,18 +231,18 @@ export default function CalendarGrid() {
     return (
         <div className="w-full max-w-none mx-auto px-3 sm:px-4 md:px-8">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row items-center justify-between mb-6 gap-4">
-                <div className="flex items-center gap-3">
-                    <CalendarIcon className="w-8 h-8 text-resort-blue" />
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-6">
+                <div className="flex items-center gap-3 justify-center md:justify-start text-center md:text-left">
+                    <CalendarIcon className="w-8 h-8 text-resort-blue flex-shrink-0" />
                     <h1 className="text-2xl md:text-3xl font-bold text-resort-dark dark:text-white">
                         Bamboo Schedule
                     </h1>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2 justify-center md:justify-end w-full">
                     <button
                         onClick={goToToday}
-                        className="px-4 py-2 text-sm font-medium text-resort-blue border border-resort-blue rounded-lg hover:bg-resort-blue hover:text-white transition-colors"
+                        className="px-3 py-2 text-sm font-medium text-resort-blue border border-resort-blue rounded-lg hover:bg-resort-blue hover:text-white transition-colors w-full sm:w-auto"
                     >
                         Today
                     </button>
@@ -252,27 +252,27 @@ export default function CalendarGrid() {
                             setAdminCode('')
                             setAdminError('')
                         }}
-                        className="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors"
+                        className="px-3 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors w-full sm:w-auto"
                     >
                         Supervisor Login
                     </button>
 
-                    <div className="flex items-center gap-2 bg-white dark:bg-gray-800 rounded-lg shadow-sm p-1">
+                    <div className="flex items-center gap-1 bg-white dark:bg-gray-800 rounded-lg shadow-sm p-1 w-full sm:w-auto max-w-full">
                         <button
                             onClick={goToPreviousMonth}
-                            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors"
+                            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors flex-shrink-0"
                             aria-label="Previous month"
                         >
                             <ChevronLeft className="w-5 h-5" />
                         </button>
 
-                        <span className="px-4 py-2 font-semibold text-lg min-w-[180px] text-center">
+                        <span className="flex-1 sm:flex-none px-3 py-2 font-semibold text-base sm:text-lg min-w-0 sm:min-w-[160px] text-center truncate">
                             {format(currentDate, 'MMMM yyyy')}
                         </span>
 
                         <button
                             onClick={goToNextMonth}
-                            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors"
+                            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors flex-shrink-0"
                             aria-label="Next month"
                         >
                             <ChevronRight className="w-5 h-5" />

@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "set NEXT_USE_TURBOPACK=0&& next dev",
+    "build": "set NEXT_USE_TURBOPACK=0&& next build",
     "start": "next start",
     "lint": "eslint"
   },
@@ -25,6 +25,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.0.8",
+    "madge": "^8.0.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
