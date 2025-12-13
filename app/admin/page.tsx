@@ -792,56 +792,62 @@ export default function AdminDashboard() {
                     )}
 
                     {activeTab === 'events' && (
-                        <div>
-                                <div className="flex items-center justify-between mb-4">
-                                    <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Events</h2>
-                                    <div className="flex items-center gap-3">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <input
-                                                type="date"
-                                                value={filterStart}
-                                                onChange={(e) => setFilterStart(e.target.value)}
-                                                className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-800 dark:text-white"
-                                                aria-label="Filter start date"
-                                            />
-                                            <input
-                                                type="date"
-                                                value={filterEnd}
-                                                onChange={(e) => setFilterEnd(e.target.value)}
-                                                className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-800 dark:text-white"
-                                                aria-label="Filter end date"
-                                            />
-                                            <button
-                                                onClick={() => {
-                                                    setFilterStart('')
-                                                    setFilterEnd('')
-                                                }}
-                                                className="px-3 py-2 text-sm text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
-                                            >
-                                                Clear dates
-                                            </button>
-                                        </div>
-                                        <button
-                                            onClick={handleDeleteSelected}
-                                            disabled={selectedIds.size === 0}
-                                            className="px-3 py-2 border border-red-500 text-red-600 rounded-lg text-sm font-semibold hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors disabled:opacity-50"
-                                        >
-                                            Delete selected ({selectedIds.size})
-                                        </button>
+                        <div id="events-print-area">
+                            <div className="flex items-center justify-between mb-4">
+                                <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Events</h2>
+                                <div className="flex items-center gap-3">
+                                    <div className="flex flex-wrap items-center gap-2">
                                         <input
-                                            type="text"
-                                            value={search}
-                                            onChange={(e) => setSearch(e.target.value)}
-                                            placeholder="Search by date, title, priority, payment..."
+                                            type="date"
+                                            value={filterStart}
+                                            onChange={(e) => setFilterStart(e.target.value)}
+                                            className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-800 dark:text-white"
+                                            aria-label="Filter start date"
+                                        />
+                                        <input
+                                            type="date"
+                                            value={filterEnd}
+                                            onChange={(e) => setFilterEnd(e.target.value)}
+                                            className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-800 dark:text-white"
+                                            aria-label="Filter end date"
+                                        />
+                                        <button
+                                            onClick={() => {
+                                                setFilterStart('')
+                                                setFilterEnd('')
+                                            }}
+                                            className="px-3 py-2 text-sm text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
+                                        >
+                                            Clear dates
+                                        </button>
+                                    </div>
+                                    <button
+                                        onClick={handleDeleteSelected}
+                                        disabled={selectedIds.size === 0}
+                                        className="px-3 py-2 border border-red-500 text-red-600 rounded-lg text-sm font-semibold hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors disabled:opacity-50"
+                                    >
+                                        Delete selected ({selectedIds.size})
+                                    </button>
+                                    <input
+                                        type="text"
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                        placeholder="Search by date, title, priority, payment..."
                                         className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-800 dark:text-white"
                                     />
                                     <button
                                         onClick={() => {
                                             if (typeof window !== 'undefined') {
-                                                // Force portrait
-                                                const styleId = 'print-portrait-style'
+                                                const styleId = 'print-events-style'
+                                                const css = `
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  body * { visibility: hidden; }
+  #events-print-area, #events-print-area * { visibility: visible; }
+  #events-print-area { position: absolute; left: 0; top: 0; width: 100%; }
+}
+`
                                                 let el = document.getElementById(styleId)
-                                                const css = '@media print {@page { size: A4 portrait; margin: 12mm; }}'
                                                 if (!el) {
                                                     el = document.createElement('style')
                                                     el.id = styleId
@@ -878,23 +884,23 @@ export default function AdminDashboard() {
                             ) : (
                                 <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm overflow-hidden">
                                     <div className="overflow-x-auto">
-                                            {loadError && (
-                                                <div className="px-4 py-2 text-sm text-red-600 bg-red-50 border-b border-red-100">
-                                                    {loadError}
-                                                </div>
-                                            )}
-                                            <table className="w-full">
-                                                <thead className="bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600">
-                                                    <tr>
-                                                        <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                                                            <input
-                                                                type="checkbox"
-                                                                checked={allVisibleSelected}
-                                                                onChange={toggleSelectAll}
-                                                            />
-                                                        </th>
-                                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                                                            Date
+                                        {loadError && (
+                                            <div className="px-4 py-2 text-sm text-red-600 bg-red-50 border-b border-red-100">
+                                                {loadError}
+                                            </div>
+                                        )}
+                                        <table className="w-full">
+                                            <thead className="bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600">
+                                                <tr>
+                                                    <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={allVisibleSelected}
+                                                            onChange={toggleSelectAll}
+                                                        />
+                                                    </th>
+                                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                                                        Date
                                                     </th>
                                                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                                                         Title
@@ -905,67 +911,67 @@ export default function AdminDashboard() {
                                                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                                                         Priority
                                                     </th>
-                                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                                                            Payment
-                                                        </th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                                                    {filteredEvents.map(event => {
-                                                        const checked = selectedIds.has(event.id)
-                                                        return (
-                                                            <tr
-                                                                key={event.id}
-                                                                className="hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer"
-                                                                onClick={() => setSelectedEventModal(event)}
-                                                            >
-                                                                <td className="px-3 py-4">
-                                                                    <input
-                                                                        type="checkbox"
-                                                                        checked={checked}
-                                                                        onClick={(e) => e.stopPropagation()}
-                                                                        onChange={() => toggleSelect(event.id)}
-                                                                    />
-                                                                </td>
-                                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                                                                    {format(new Date(event.date), 'MMM dd, yyyy')}
-                                                                </td>
-                                                                <td className="px-6 py-4 text-sm text-gray-900 dark:text-white">
-                                                                    {event.title}
-                                                                </td>
-                                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
-                                                                    {event.start_time || '-'}
-                                                                </td>
-                                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                                    <span className={`px-2 py-1 text-xs font-medium rounded-full ${getPriorityColor(event.priority)}`}>
-                                                                        {event.priority}
+                                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                                                        Payment
+                                                    </th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                                                {filteredEvents.map(event => {
+                                                    const checked = selectedIds.has(event.id)
+                                                    return (
+                                                        <tr
+                                                            key={event.id}
+                                                            className="hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer"
+                                                            onClick={() => setSelectedEventModal(event)}
+                                                        >
+                                                            <td className="px-3 py-4">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={checked}
+                                                                    onClick={(e) => e.stopPropagation()}
+                                                                    onChange={() => toggleSelect(event.id)}
+                                                                />
+                                                            </td>
+                                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                                                                {format(new Date(event.date), 'MMM dd, yyyy')}
+                                                            </td>
+                                                            <td className="px-6 py-4 text-sm text-gray-900 dark:text-white">
+                                                                {event.title}
+                                                            </td>
+                                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
+                                                                {event.start_time || '-'}
+                                                            </td>
+                                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                                <span className={`px-2 py-1 text-xs font-medium rounded-full ${getPriorityColor(event.priority)}`}>
+                                                                    {event.priority}
+                                                                </span>
+                                                            </td>
+                                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                                                                <div className="flex flex-col gap-1">
+                                                                    <span className="text-xs font-semibold">
+                                                                        {event.payment_status === 'paid'
+                                                                            ? 'Paid in full'
+                                                                            : event.payment_status === 'deposit'
+                                                                                ? 'Deposit'
+                                                                                : 'Unpaid'}
                                                                     </span>
-                                                                </td>
-                                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                                                                    <div className="flex flex-col gap-1">
-                                                                        <span className="text-xs font-semibold">
-                                                                            {event.payment_status === 'paid'
-                                                                                ? 'Paid in full'
-                                                                                : event.payment_status === 'deposit'
-                                                                                    ? 'Deposit'
-                                                                                    : 'Unpaid'}
-                                                                        </span>
-                                                                        <span className="text-xs text-gray-600 dark:text-gray-400">
-                                                                            {(() => {
-                                                                                const total = event.total_amount ?? 0
-                                                                                const deposits = (event.deposit_entries || []).reduce((sum: number, d: any) => sum + (d.amount || 0), 0)
-                                                                                const balance = Math.max(total - deposits, 0)
-                                                                                if (!total) return ''
-                                                                                return `Balance: ${balance.toFixed(2)}`
-                                                                            })()}
-                                                                        </span>
-                                                                    </div>
-                                                                </td>
-                                                            </tr>
-                                                        )
-                                                    })}
-                                                </tbody>
-                                            </table>
+                                                                    <span className="text-xs text-gray-600 dark:text-gray-400">
+                                                                        {(() => {
+                                                                            const total = event.total_amount ?? 0
+                                                                            const deposits = (event.deposit_entries || []).reduce((sum: number, d: any) => sum + (d.amount || 0), 0)
+                                                                            const balance = Math.max(total - deposits, 0)
+                                                                            if (!total) return ''
+                                                                            return `Balance: ${balance.toFixed(2)}`
+                                                                        })()}
+                                                                    </span>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    )
+                                                })}
+                                            </tbody>
+                                        </table>
                                     </div>
                                 </div>
                             )}
