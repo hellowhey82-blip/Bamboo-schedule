@@ -855,6 +855,8 @@ export default function AdminDashboard() {
                                     <button
                                         onClick={() => {
                                             if (typeof window !== 'undefined') {
+                                                const originalTitle = document.title
+                                                document.title = ' '
                                                 const styleId = 'print-events-style'
                                                 const css = `
 @media print {
@@ -875,6 +877,7 @@ export default function AdminDashboard() {
                                                     el.innerHTML = css
                                                 }
                                                 window.print()
+                                                document.title = originalTitle
                                             }
                                         }}
                                         className="px-3 py-2 border border-gray-300 dark:border-gray-600 text-sm rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
