@@ -322,7 +322,6 @@ export default function EventForm({ event, categories, onClose, initialStartDate
                                 <div className="flex flex-wrap gap-4">
                                     {[
                                         { value: 'unpaid', label: 'Unpaid' },
-                                        { value: 'deposit', label: 'Deposit' },
                                         { value: 'paid', label: 'Paid in Full' },
                                     ].map(({ value, label }) => (
                                         <label key={value} className="flex items-center gap-2 cursor-pointer">
@@ -380,11 +379,11 @@ export default function EventForm({ event, categories, onClose, initialStartDate
                         </div>
 
                         {/* Deposit entries */}
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <div className="space-y-2">
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                        Deposit Amount
-                                    </label>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div className="space-y-2">
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                    Deposit Amount
+                                </label>
                                 <input
                                     type="number"
                                     inputMode="decimal"
@@ -428,7 +427,8 @@ export default function EventForm({ event, categories, onClose, initialStartDate
                             <button
                                 type="button"
                                 onClick={() => {
-                                    if (formData.payment_status === 'paid') return
+                                    // Allow adding deposit only when unpaid
+                                    if (formData.payment_status !== 'unpaid') return
                                     const amountNum = Number(newDeposit.amount)
                                     if (!newDeposit.amount || Number.isNaN(amountNum) || amountNum <= 0) {
                                         alert('Enter a valid deposit amount.')
@@ -453,7 +453,7 @@ export default function EventForm({ event, categories, onClose, initialStartDate
                                     setNewDeposit({ amount: '', date: '', remark: '' })
                                 }}
                                 className="px-4 py-2 bg-resort-blue text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50"
-                                disabled={formData.payment_status === 'paid'}
+                                disabled={formData.payment_status !== 'unpaid'}
                             >
                                 Add Deposit
                             </button>
